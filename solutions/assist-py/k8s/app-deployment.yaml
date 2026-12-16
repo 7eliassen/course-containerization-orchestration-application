@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: lyasin-app
 spec:
-  replicas: 1
+  replicas: 4
   selector:
     matchLabels:
       app: lyasin-app
@@ -12,9 +12,16 @@ spec:
       labels:
         app: lyasin-app
     spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: lyasin-app
       containers:
         - name: app
-          image: assist-app:latest
+          image: ghcr.io/7eliassen/course-containerization-orchestration-application:sha-7755cff
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
