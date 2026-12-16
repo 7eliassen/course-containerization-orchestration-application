@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: lyasin-postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: lyasin-postgres
+  ports:
+    - port: 5432
+      targetPort: postgres
