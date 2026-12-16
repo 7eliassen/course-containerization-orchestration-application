@@ -5,7 +5,7 @@
 ## 📁 Структура проекта
 
 ```
-simple_example/
+assist-py/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py          # FastAPI + маршруты
@@ -14,6 +14,7 @@ simple_example/
 │   └── crud.py          # CRUD операции
 ├── config/
 │   └── app.conf         # Конфиг для bind mount (челлендж)
+├── k8s/                 # Манифесты Kubernetes
 ├── requirements.txt     # Python-зависимости
 └── README.md
 ```
@@ -23,7 +24,6 @@ simple_example/
 ### 1. Установить зависимости
 
 ```bash
-cd simple_example
 pip install -r requirements.txt
 ```
 
@@ -163,3 +163,28 @@ docker run -d \
 4. `curl http://localhost:8000/weather/London` — должен вернуть температуру, влажность, ветер
 5. `docker inspect --format='{{.State.Health.Status}}' personal-assistant` — должен вернуть `healthy`
 
+## Kubernetes
+
+Из `solutions/assist-py/` при первом запуске скопируйте `k8s/app-secret.example.yaml` в `k8s/app-secret.yaml` и замените учебные значения.
+
+```powershell
+minikube start
+minikube image build -t assist-app:latest .
+kubectl apply -f k8s/app-configmap.yaml -f k8s/app-secret.yaml
+kubectl apply -f k8s/postgres-pvc.yaml -f k8s/postgres-service.yaml -f k8s/postgres-deployment.yaml
+kubectl apply -f k8s/redis-service.yaml -f k8s/redis-deployment.yaml
+kubectl apply -f k8s/app-service.yaml -f k8s/app-deployment.yaml
+kubectl get pods,svc,pvc
+kubectl port-forward service/lyasin-app 8070:8070
+```
+
+В другом терминале проверьте API. Повторный запрос погоды должен вернуть `"source": "cache"`.
+
+```powershell
+curl.exe http://localhost:8070/
+curl.exe http://localhost:8070/health
+curl.exe http://localhost:8070/weather/Moscow
+curl.exe http://localhost:8070/weather/Moscow
+'{"text":"Lab 5"}' | curl.exe -H "Content-Type: application/json" -d "@-" http://localhost:8070/notes
+curl.exe http://localhost:8070/notes
+```
