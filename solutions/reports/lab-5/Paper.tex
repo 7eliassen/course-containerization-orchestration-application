@@ -1,0 +1,153 @@
+\newcommand{\shot}[3]{\begin{figure}[H]\centering
+\includegraphics[width=.98\linewidth,height=#1cm,keepaspectratio]{images/#2.png}
+\caption{#3}\label{fig:#2}\end{figure}}
+
+\setlength{\emergencystretch}{12em}
+\setlength{\intextsep}{8pt}
+\reportelement{Введение}
+
+Цель работы — развернуть приложение из лабораторной работы №~4 (FastAPI, PostgreSQL и Redis) в локальном кластере Kubernetes, используя стандартные ресурсы Kubernetes вместо Docker Compose.
+
+\begin{table}[H]
+\caption{Персональные параметры}
+\centering
+\begin{tabularx}{\textwidth}{|p{3.8cm}|X|p{4.1cm}|}
+\hline
+Параметр & Как определить & Значение\\ \hline
+Номер ИСУ & Указан в личном кабинете & 466570\\ \hline
+Персональный префикс & Фамилия латиницей в нижнем регистре & \texttt{lyasin}\\ \hline
+Секретный ключ & \texttt{secret} + последние две цифры номера ИСУ + персональный префикс & \texttt{secret70lyasin}\\ \hline
+Имя базы данных & Персональный префикс + последние две цифры номера ИСУ & \texttt{lyasin70}\\ \hline
+\end{tabularx}
+\end{table}
+
+\chapter{Основная часть}
+\enlargethispage{8mm}
+
+\section{Подготовка кластера}
+
+Для создания локального одноузлового кластера Kubernetes установили утилиту \texttt{minikube}, а для управления кластером — \texttt{kubectl}.
+
+Запустим кластер с помощью \texttt{minikube} (рис.~\ref{fig:minikube-start}) и проверим его доступность (рис.~\ref{fig:cluster-status}).
+
+\shot{3.5}{minikube-start}{Запуск локального кластера}
+
+\shot{1.6}{cluster-status}{Проверка доступности кластера}
+
+\section{Подготовка образа}
+
+Загрузим образ приложения в локальный кластер (рис.~\ref{fig:image-load}) и убедимся, что он появился в списке образов (рис.~\ref{fig:image-list}).
+
+\shot{1.3}{image-load}{Загрузка образа приложения в Minikube}
+
+\shot{4}{image-list}{Список образов в Minikube}
+
+\clearpage
+\section{Развёртывание базы данных и кэша}
+
+Подготовим манифесты для PostgreSQL и Redis. Для каждого компонента создадим два ресурса. \texttt{Deployment} управляет развёртыванием подов, а \texttt{Service} предоставляет постоянный сетевой адрес для доступа к компоненту внутри кластера.
+
+Для хранения данных PostgreSQL дополнительно создадим \texttt{PersistentVolumeClaim} и запросим \texttt{1Gi} дискового пространства.
+
+\subsection*{PostgreSQL}
+
+\texttt{postgres-deployment.yaml} (рис.~\ref{fig:postgres-deployment})
+
+\shot{12}{postgres-deployment}{Манифест Deployment для PostgreSQL}
+
+\clearpage
+\texttt{postgres-pvc.yaml} (рис.~\ref{fig:postgres-pvc})
+
+\shot{7}{postgres-pvc}{Манифест PersistentVolumeClaim для данных PostgreSQL}
+
+\texttt{postgres-service.yaml} (рис.~\ref{fig:postgres-service})
+
+\shot{7}{postgres-service}{Манифест Service для PostgreSQL}
+
+\clearpage
+\subsection*{Redis}
+
+\texttt{redis-deployment.yaml} (рис.~\ref{fig:redis-deployment})
+
+\shot{7}{redis-deployment}{Манифест Deployment для Redis}
+
+\texttt{redis-service.yaml} (рис.~\ref{fig:redis-service})
+
+\shot{5}{redis-service}{Манифест Service для Redis}
+
+\clearpage
+\section{Развёртывание приложения}
+
+Подготовим манифесты для приложения на FastAPI. В \texttt{Deployment} укажем, что в кластере должна работать как минимум одна реплика приложения. Значения переменных окружения возьмём из \texttt{ConfigMap} и \texttt{Secret} (рис.~\ref{fig:app-deployment}).
+
+\shot{8}{app-deployment}{Манифест Deployment для приложения на FastAPI}
+
+Для доступа к приложению с хоста создадим \texttt{Service} типа \texttt{NodePort} (рис.~\ref{fig:app-nodeport}).
+
+\shot{5}{app-nodeport}{Манифест Service типа NodePort}
+
+\clearpage
+
+В \texttt{ConfigMap} сохраним параметры, не требующие конфиденциальности, в том числе \texttt{APP\_OWNER}, \texttt{REDIS\_URL} и \texttt{CACHE\_TTL} (рис.~\ref{fig:app-configmap}).
+
+\shot{5}{app-configmap}{Манифест ConfigMap с параметрами приложения}
+
+В \texttt{Secret} поместим секретный ключ приложения (\texttt{APP\_SECRET}) и пароль для доступа к PostgreSQL (\texttt{POSTGRES\_PASSWORD}) (рис.~\ref{fig:app-secret}). Файл манифеста добавлен в \texttt{.gitignore}, чтобы исключить его из публикации в репозитории.
+
+\shot{3.8}{app-secret}{Манифест Secret для приложения и PostgreSQL}
+
+Обновим \texttt{Deployment} для PostgreSQL, чтобы он также получал значения переменных окружения из \texttt{ConfigMap} и \texttt{Secret} (рис.~\ref{fig:postgres-env}).
+
+\shot{3.5}{postgres-env}{Обновлённый манифест Deployment для PostgreSQL}
+
+\clearpage
+\section{Проверка работы приложения}
+
+Применим манифесты (рис.~\ref{fig:apply-manifests}) и проверим, что все компоненты успешно запустились (рис.~\ref{fig:component-status}).
+
+\shot{3.4}{apply-manifests}{Применение манифестов Kubernetes}
+
+\shot{6.6}{component-status}{Состояние компонентов кластера после запуска}
+
+По записям в журнале видно, что приложение успешно запустилось (рис.~\ref{fig:app-logs}).
+
+\shot{3.6}{app-logs}{Журнал запуска приложения}
+
+\clearpage
+
+Откроем приложение с помощью команды \texttt{minikube service} (рис.~\ref{fig:minikube-service}).
+
+\shot{8}{minikube-service}{Доступ к приложению с помощью minikube service}
+
+Для проверки API настроим перенаправление портов на хост. Запросим главную страницу и обратимся к эндпоинту \texttt{health}. Затем дважды запросим прогноз погоды для одного и того же региона, чтобы проверить работу кэша. На снимке экрана видны результаты успешного выполнения запросов (рис.~\ref{fig:weather-cache}).
+
+\shot{3.5}{weather-cache}{Ответы приложения на запросы главной страницы, статуса и прогноза погоды}
+
+\clearpage
+
+Проверим работу сервиса заметок (рис.~\ref{fig:notes-api}).
+
+\shot{2}{notes-api}{Проверка сервиса заметок}
+
+Убедимся, что приложение использует ожидаемое значение \texttt{APP\_SECRET} (рис.~\ref{fig:secret-check}).
+
+\shot{2}{secret-check}{Проверка значения APP\_SECRET}
+
+Подключимся напрямую к PostgreSQL и проверим, появилась ли в базе данных новая запись (рис.~\ref{fig:postgres-record}).
+
+\shot{5}{postgres-record}{Проверка новой записи в PostgreSQL}
+
+\clearpage
+\section{Пробы готовности и работоспособности}
+
+Добавим в манифест \texttt{app-deployment.yaml} две пробы (рис.~\ref{fig:app-probes}).
+
+\shot{8}{app-probes}{Настройки readinessProbe и livenessProbe в манифесте приложения}
+
+\texttt{readinessProbe} проверяет, готово ли приложение принимать запросы. Пока под не готов, сервис не направляет на него трафик.
+
+\texttt{livenessProbe} проверяет, продолжает ли приложение работать. Если число последовательных неудачных проверок достигает заданного порога, Kubernetes перезапускает контейнер.
+
+\reportelement{Заключение}
+
+В ходе работы мы развернули в локальном кластере Kubernetes приложение, которое ранее запускали с помощью Docker Compose. Теперь мы можем масштабировать приложение, автоматически перезапускать контейнеры при сбоях, распределять нагрузку между репликами и централизованно управлять конфигурацией, секретами и кластером.
