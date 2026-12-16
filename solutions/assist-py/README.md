@@ -188,3 +188,26 @@ curl.exe http://localhost:8070/weather/Moscow
 '{"text":"Lab 5"}' | curl.exe -H "Content-Type: application/json" -d "@-" http://localhost:8070/notes
 curl.exe http://localhost:8070/notes
 ```
+
+## CI/CD и кластер
+
+```text
+k3s · NodePort 30070 на обоих узлах
+├─ master (role=db)   — control plane, PostgreSQL и 2 пода приложения
+└─ worker (role=app)  — агент k3s и 2 пода приложения
+```
+
+Для выкладки отправьте изменения в `lab-6`. После успешной сборки скопируйте тег `sha-…` из GitHub Actions и выполните на master:
+
+```bash
+read -r -p 'Тег образа из Actions: ' TAG
+kubectl set image deployment/lyasin-app app="ghcr.io/7eliassen/course-containerization-orchestration-application:${TAG}"
+kubectl rollout status deployment/lyasin-app
+```
+
+Для отката к предыдущей ревизии выполните:
+
+```bash
+kubectl rollout undo deployment/lyasin-app
+kubectl rollout status deployment/lyasin-app
+```
