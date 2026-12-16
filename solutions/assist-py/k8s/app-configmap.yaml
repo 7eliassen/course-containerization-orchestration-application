@@ -7,5 +7,5 @@ data:
   REDIS_URL: "redis://lyasin-redis:6379/0"
   CACHE_TTL: "300"
   POSTGRES_HOST: lyasin-postgres
-  POSTGRES_USER: postgres
+  POSTGRES_USER: lyasin
   POSTGRES_DB: lyasin70
