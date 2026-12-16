@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lyasin-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lyasin-app
+  template:
+    metadata:
+      labels:
+        app: lyasin-app
+    spec:
+      containers:
+        - name: app
+          image: assist-app:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8070
+          envFrom:
+            - configMapRef:
+                name: lyasin-app-config
+            - secretRef:
+                name: lyasin-app-secret

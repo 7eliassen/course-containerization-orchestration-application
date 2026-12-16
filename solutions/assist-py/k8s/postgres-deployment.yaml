@@ -22,11 +22,20 @@ spec:
               containerPort: 5432
           env:
             - name: POSTGRES_USER
-              value: postgres
+              valueFrom:
+                configMapKeyRef:
+                  name: lyasin-app-config
+                  key: POSTGRES_USER
             - name: POSTGRES_DB
-              value: lyasin70
+              valueFrom:
+                configMapKeyRef:
+                  name: lyasin-app-config
+                  key: POSTGRES_DB
             - name: POSTGRES_PASSWORD
-              value: "lab5-demo-password"
+              valueFrom:
+                secretKeyRef:
+                  name: lyasin-app-secret
+                  key: POSTGRES_PASSWORD
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql
